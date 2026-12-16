@@ -1,0 +1,172 @@
+{
+  "verifiedAt": "2026-12-15T14:12:14.230Z",
+  "results": [
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 0
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 1
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard",
+      "status": 200,
+      "events": 9,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 2
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 3
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+      "status": 200,
+      "events": 11,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 4
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+      "status": 200,
+      "events": 15,
+      "keys": [
+        "leagues",
+        "season",
+        "week",
+        "events",
+        "provider"
+      ],
+      "sample": 5
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+      "status": 200,
+      "events": 5,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 6
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard",
+      "status": 200,
+      "events": 16,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 7
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 8
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 9
+    },
+    {
+      "url": "https://site.api.espn.com/apis/site/v2/sports/tennis/wta/scoreboard",
+      "status": 200,
+      "events": 1,
+      "keys": [
+        "leagues",
+        "season",
+        "day",
+        "events",
+        "provider"
+      ],
+      "sample": 10
+    },
+    {
+      "url": "https://site.web.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket",
+      "status": 200,
+      "keys": [
+        "sports"
+      ],
+      "sample": 11
+    },
+    {
+      "url": "https://api.openligadb.de/getmatchdata/bl1",
+      "status": 200,
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "sample": 12
+    }
+  ]
+}

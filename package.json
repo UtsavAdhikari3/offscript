@@ -1,0 +1,45 @@
+{
+  "name": "offscript-scoreboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch server/src/index.ts",
+    "build": "tsc --noEmit && vite build && esbuild server/src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "verify:providers": "tsx scripts/verify-providers.ts",
+    "format": "prettier --write client server shared scripts tests *.ts *.json",
+    "format:check": "prettier --check client server shared scripts tests *.ts *.json"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "express": "^5.1.0",
+    "framer-motion": "^12.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0",
+    "tailwindcss": "^4.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.1.0",
+    "vitest": "^5.1.2",
+    "prettier": "^3.6.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

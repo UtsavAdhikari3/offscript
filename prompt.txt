@@ -1,0 +1,724 @@
+# Project: OffScript Live Scoreboard
+
+Act as a senior full-stack software engineer and UI/UX designer. Build a complete, production-quality, locally hosted sports scoreboard and broadcast management application for my YouTube livestreaming channel called **OffScript**.
+
+Do not just explain how to implement it. Create the actual project files, install dependencies, implement all functionality, test the application, fix errors and provide instructions for running it.
+
+## 1. Project objective
+
+The application will be used by two livestream hosts for sports commentary and watchalongs targeting primarily Nepalese and Indian audiences.
+
+It must fetch available sports matches and scores automatically using free, keyless data sources where available.
+
+The application must contain exactly two primary frontend pages:
+
+- `/control` — Private scoreboard control dashboard.
+- `/scoreboard` — Read-only broadcast scoreboard designed for OBS Studio Browser Source integration.
+
+Changes made in the control dashboard must automatically appear on the scoreboard without refreshing either page.
+
+## 2. Technology stack
+
+Use:
+
+- React with TypeScript.
+- Vite.
+- Tailwind CSS.
+- Node.js with Express.
+- Socket.IO for real-time communication.
+- Lucide React for icons.
+- Framer Motion for subtle animations.
+- Zod for request and data validation.
+- Local JSON persistence or SQLite for saving configuration.
+
+Use a clean, modular, maintainable architecture.
+
+Do not require paid services, API keys, external databases, Firebase or cloud subscriptions.
+
+The application must run locally on Windows, macOS and Linux.
+
+Provide a single `npm run dev` command that starts both frontend and backend.
+
+Also provide a production build that serves the frontend and backend from the same port, preferably port 3000.
+
+## 3. Sports data providers
+
+Implement an extensible sports provider architecture rather than hardcoding API calls inside React components.
+
+Investigate and validate free, keyless sports data endpoints before implementing them.
+
+Primary candidate: ESPN's unofficial public site API.
+
+Base URL:
+
+`https://site.api.espn.com/apis/site/v2/sports`
+
+Candidate endpoints:
+
+- Premier League: `/soccer/eng.1/scoreboard`
+- La Liga: `/soccer/esp.1/scoreboard`
+- Champions League: `/soccer/uefa.champions/scoreboard`
+- FIFA World Cup: `/soccer/fifa.world/scoreboard`
+- NBA: `/basketball/nba/scoreboard`
+- NFL: `/football/nfl/scoreboard`
+- NHL: `/hockey/nhl/scoreboard`
+- MLB: `/baseball/mlb/scoreboard`
+- Formula 1: `/racing/f1/scoreboard`
+
+These endpoints are candidates, not guaranteed contracts. Test actual responses and document which endpoints work.
+
+### Cricket data
+
+Cricket is the highest-priority sport.
+
+Investigate dynamic cricket competition discovery using:
+
+`https://site.web.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket`
+
+Then fetch cricket fixtures and scoreboards using the discovered series ID:
+
+`https://site.api.espn.com/apis/site/v2/sports/cricket/{seriesId}/scoreboard`
+
+Investigate match details using:
+
+`https://site.api.espn.com/apis/site/v2/sports/cricket/{seriesId}/summary?event={eventId}`
+
+Prioritize coverage for:
+
+- Nepal international cricket.
+- India international cricket.
+- IPL.
+- ICC T20 World Cup.
+- ICC ODI World Cup.
+- Asia Cup.
+- Nepal Premier League.
+- Other international T20, ODI and Test matches.
+
+Dynamically discover available competitions. Do not assume every tournament is supported.
+
+Cricket must not depend exclusively on hardcoded competition identifiers.
+
+### Additional providers
+
+Investigate OpenLigaDB as an optional football provider:
+
+`https://api.openligadb.de`
+
+Implement it only where coverage and usage terms are appropriate.
+
+Investigate keyless endpoints for tennis, Formula 1 and other sports. Do not invent endpoints or pretend unsupported data is available.
+
+Review provider usage terms and licensing for public livestream displays. Document limitations and required attribution. Do not bypass authentication, access restrictions, anti-bot protections or rate limits.
+
+### Provider architecture
+
+Create separate provider adapters implementing a common interface with methods such as:
+
+- `getCompetitions()`
+- `getMatches()`
+- `getMatchDetails()`
+- `normalizeMatchData()`
+- `getProviderStatus()`
+
+Normalize all external responses into internal TypeScript models.
+
+Use discriminated unions for sport-specific match data.
+
+The frontend must never depend directly on raw third-party response structures.
+
+## 4. Control dashboard — `/control`
+
+Create a premium sports broadcasting control room interface.
+
+The page must fit within a single desktop viewport without requiring page-level vertical or horizontal scrolling.
+
+Use a fixed header, a compact sidebar or selection panel, and a main dashboard grid.
+
+### Header
+
+Include:
+
+- OffScript branding.
+- Backend connection status.
+- Sports API connection status.
+- Current local time.
+- Last successful data update.
+- Open scoreboard button.
+- Fullscreen button.
+
+### Match selection
+
+Provide:
+
+- Sport dropdown or icon-based sport selector.
+- Competition or league dropdown.
+- Date selector.
+- Search by team, player or competition.
+- Live matches filter.
+- Upcoming matches filter.
+- Completed matches filter.
+- Refresh matches button.
+
+Display available matches in compact cards containing:
+
+- Team or player names.
+- Logos or country indicators where permitted and available.
+- Match status.
+- Current score.
+- Scheduled start time.
+- Competition name.
+
+Use pagination or compact tabs instead of allowing the entire dashboard to scroll.
+
+Allow selection of one active broadcast match.
+
+### Broadcast configuration
+
+Include settings for:
+
+- Automatic live updates.
+- Manual scoreboard mode.
+- Automatic mode with manual overrides.
+- Provider selection where multiple providers are available.
+- Refresh interval.
+- Full-dashboard layout.
+- Compact horizontal overlay.
+- Lower-third overlay.
+- Background transparency.
+- Team colors.
+- Scoreboard scale.
+- Display of team logos.
+- Display of detailed statistics.
+- Display of player statistics.
+- Display of match events.
+- Display of OffScript branding.
+- Stream synchronization delay between 0 and 180 seconds.
+
+Include a preview of the scoreboard before publishing.
+
+Add a prominent **Publish to Stream** button.
+
+Changing the selected match must not immediately change the broadcast until the user publishes it.
+
+### Broadcast controls
+
+Provide:
+
+- Publish match.
+- Hide scoreboard.
+- Show scoreboard.
+- Freeze updates.
+- Resume updates.
+- Force refresh.
+- Reset scoreboard.
+- Clear selected match.
+- Copy OBS URL.
+- Open scoreboard in a new window.
+
+All controls must be functional.
+
+## 5. Manual scoreboard mode
+
+Manual mode is mandatory because keyless APIs may be delayed, unavailable or lack coverage for Nepalese competitions.
+
+Allow the operator to create a match entirely from scratch.
+
+Support sport-specific manual score editing, including:
+
+### Cricket
+
+- Team names.
+- Runs.
+- Wickets.
+- Overs and legal balls.
+- Current innings.
+- Batting team.
+- Target.
+- Batter names.
+- Batter runs and balls.
+- Bowler name.
+- Recent ball outcomes.
+- Extras.
+- Match result.
+
+Provide quick-action buttons for:
+
+- Dot ball.
+- 1 run.
+- 2 runs.
+- 3 runs.
+- Four.
+- Six.
+- Wicket.
+- Wide.
+- No-ball.
+- Undo.
+
+Implement correct cricket ball-counting rules. Overs must be represented using legal deliveries, not floating-point arithmetic.
+
+### Football
+
+- Home and away scores.
+- Goal increment and decrement.
+- Match minute.
+- Match clock start and pause.
+- First half, halftime, second half, extra time and penalties.
+- Yellow and red cards.
+- Goal scorer and match events.
+
+### Basketball
+
+- Score adjustments of 1, 2 and 3 points.
+- Quarter selection.
+- Game clock.
+- Period scores.
+
+### Tennis
+
+- Player names.
+- Points.
+- Games.
+- Sets.
+- Serving player.
+- Tiebreak state.
+
+Implement validation and undo history for manual operations.
+
+Automatic updates must never silently overwrite active manual overrides.
+
+Clearly distinguish automatic, manual and overridden fields in the control dashboard.
+
+## 6. Broadcast scoreboard — `/scoreboard`
+
+This is the audience-facing page that OBS will capture.
+
+It must look like a professional television sports broadcast dashboard, not a conventional website.
+
+Mandatory requirements:
+
+- No navigation bars.
+- No buttons.
+- No input fields.
+- No visible application controls.
+- No browser-style dashboard menus.
+- No scrollbars.
+- No vertical or horizontal scrolling.
+- No unexpected layout movement.
+- No advertisements.
+- No external website embeds.
+- No actual sports footage.
+
+Design primarily for a 1920 × 1080 OBS canvas.
+
+Also support 1280 × 720 and other 16:9 resolutions.
+
+Use responsive scaling with a fixed design canvas or aspect-ratio-aware layout.
+
+Ensure the entire scoreboard remains visible regardless of viewport size.
+
+Use large, readable text and tabular numerals for scores.
+
+The scoreboard must automatically render the correct layout based on the selected sport.
+
+Support the following URL options:
+
+- `/scoreboard` — Full dashboard.
+- `/scoreboard?layout=compact` — Compact score strip.
+- `/scoreboard?layout=lower-third` — Lower-third scoreboard.
+- `/scoreboard?transparent=true` — Transparent background outside scoreboard elements.
+
+These must be variations of the same scoreboard page, not additional primary pages.
+
+## 7. Sport-specific broadcast layouts
+
+### Cricket
+
+Create a rich cricket scoreboard containing, where data is available:
+
+- Competition and match format.
+- Both team names and logos.
+- Runs and wickets.
+- Current overs.
+- Current innings.
+- Target.
+- Required runs.
+- Remaining legal deliveries.
+- Current run rate.
+- Required run rate.
+- Batter names, runs and balls faced.
+- Striker indicator.
+- Current bowler and bowling figures.
+- Recent delivery indicators.
+- Match status and result.
+- Partnership information.
+
+Use small circular indicators for recent deliveries, with distinct styling for boundaries, wickets and extras.
+
+Use mathematically correct calculations based on legal balls.
+
+Hide unavailable statistics gracefully.
+
+### Football
+
+Display:
+
+- Competition.
+- Team names and logos.
+- Home and away goals.
+- Match clock.
+- Current half.
+- Match status.
+- Goal scorers.
+- Yellow and red cards.
+- Possession.
+- Shots.
+- Shots on target.
+- Corners.
+- Recent match events.
+
+Only show statistics provided by the data source or manually entered.
+
+### Basketball
+
+Display:
+
+- Both team names and logos.
+- Current score.
+- Quarter.
+- Game clock.
+- Scores by quarter.
+- Leading player statistics where available.
+
+### Tennis
+
+Display:
+
+- Player names.
+- Country indicators where available.
+- Set scores.
+- Game scores.
+- Current points.
+- Serving player.
+- Tiebreak.
+- Match duration.
+
+### Other sports
+
+Implement suitable layouts for:
+
+- Formula 1.
+- American football.
+- Ice hockey.
+- Baseball.
+
+If reliable automatic data is unavailable, support manual mode rather than displaying fabricated data.
+
+## 8. OffScript branding and UI design
+
+Use the following visual identity:
+
+- Background: `#090E18`
+- Secondary background: `#111B2A`
+- Panel background: `#172131`
+- Primary orange: `#FF681F`
+- Electric blue: `#1688FF`
+- Primary text: `#FFFFFF`
+- Secondary text: `#94A3B8`
+- Success: `#22C55E`
+- Live and critical events: `#EF4444`
+
+Use a modern, dark, energetic sports broadcast aesthetic.
+
+The design should feel like a combination of a professional television scorecard and a premium esports broadcast interface.
+
+Use:
+
+- Clean typography.
+- Bold numeric score displays.
+- Orange and blue accent lighting.
+- Subtle gradients.
+- Compact statistic cards.
+- Thin panel borders.
+- Restrained animations.
+- Strong visual hierarchy.
+- Team-specific accent colors.
+
+Create a simple OffScript symbol based on a stylized letter O with a diagonal slash.
+
+Do not include human faces.
+
+Do not overload the UI with decorative graphics.
+
+Keep the actual score as the most visually prominent element.
+
+Use bundled fonts or system font fallbacks so OBS does not depend on external font requests.
+
+## 9. Real-time synchronization
+
+Use Socket.IO to synchronize the control dashboard and scoreboard.
+
+The backend must maintain the authoritative broadcast state.
+
+Implement events for:
+
+- Initial state synchronization.
+- Match selection.
+- Match publication.
+- Score updates.
+- Match status updates.
+- Manual score overrides.
+- Theme changes.
+- Visibility changes.
+- Freeze and resume.
+- Connection recovery.
+
+When the scoreboard opens or reconnects, it must immediately receive the latest published state.
+
+Support multiple scoreboard instances without duplicating requests to third-party data providers.
+
+Implement state revision numbers or timestamps to prevent outdated responses from replacing newer data.
+
+Ensure unpublished preview changes never leak into the active broadcast.
+
+## 10. Polling, caching and error handling
+
+Fetch all sports data through the Node.js backend.
+
+Do not make third-party sports API requests directly from the scoreboard page.
+
+Implement:
+
+- Server-side request caching.
+- Shared polling for the active match.
+- Request timeouts.
+- Exponential backoff.
+- Retry handling.
+- HTTP 429 handling.
+- Payload validation.
+- Request deduplication.
+- Stale data detection.
+- Last-known-good state.
+- Provider health monitoring.
+
+Use conservative configurable polling intervals, starting at approximately 15–30 seconds during live matches, subject to provider restrictions.
+
+Poll upcoming matches less frequently.
+
+Stop unnecessary polling when matches finish.
+
+Never clear a valid scoreboard just because a temporary network request fails.
+
+If the provider becomes unavailable, retain the last known valid score and indicate that updates are delayed.
+
+Allow the operator to switch to manual mode immediately.
+
+Never use fake scores as a fallback.
+
+Provide a separate, explicitly labeled demo mode for testing and development.
+
+## 11. Backend API
+
+Implement REST endpoints such as:
+
+- `GET /api/sports`
+- `GET /api/competitions`
+- `GET /api/matches`
+- `GET /api/matches/:provider/:matchId`
+- `GET /api/broadcast/state`
+- `POST /api/broadcast/publish`
+- `PATCH /api/broadcast/settings`
+- `POST /api/broadcast/manual-update`
+- `POST /api/broadcast/undo`
+- `POST /api/broadcast/freeze`
+- `POST /api/broadcast/resume`
+- `POST /api/broadcast/reset`
+- `GET /api/providers/status`
+- `GET /api/health`
+
+Return consistent JSON responses and meaningful HTTP status codes.
+
+Validate all request bodies and parameters.
+
+Restrict outbound requests to approved provider hosts. Never allow arbitrary user-supplied upstream URLs.
+
+## 12. Security and privacy
+
+The application is intended to run locally by default.
+
+Bind the backend to `127.0.0.1` unless explicitly configured otherwise.
+
+Keep control operations private.
+
+The scoreboard must have read-only access to published broadcast state.
+
+If LAN access is enabled, protect the control dashboard, write endpoints and control socket events with authentication.
+
+Do not expose unpublished settings, operator information or personal information to the scoreboard.
+
+Validate and sanitize all external and manually entered content.
+
+## 13. Persistence
+
+Persist:
+
+- Last published match.
+- Selected sport.
+- Display configuration.
+- Theme settings.
+- Refresh intervals.
+- Manual scoreboard state.
+- Operator preferences.
+
+Restore configuration after application restart.
+
+Do not restore an old match as currently live without checking its status.
+
+## 14. Project structure
+
+Organize the project approximately as follows:
+
+    offscript-scoreboard/
+      client/
+        src/
+          pages/
+            ControlDashboard.tsx
+            Scoreboard.tsx
+          components/
+            control/
+            scoreboard/
+              CricketScoreboard.tsx
+              FootballScoreboard.tsx
+              BasketballScoreboard.tsx
+              TennisScoreboard.tsx
+              GenericScoreboard.tsx
+            shared/
+          hooks/
+          services/
+          styles/
+      server/
+        src/
+          providers/
+            espn/
+            openLigaDb/
+            manual/
+          routes/
+          services/
+          sockets/
+          storage/
+          validators/
+      shared/
+        types/
+        schemas/
+        utilities/
+      tests/
+      package.json
+      README.md
+      .env.example
+      .gitignore
+
+Improve the structure if needed.
+
+Avoid monolithic components and duplicated business logic.
+
+## 15. OBS integration
+
+Make the scoreboard fully compatible with OBS Studio Browser Source.
+
+The final production scoreboard should be accessible at:
+
+`http://127.0.0.1:3000/scoreboard`
+
+The private control dashboard should be accessible at:
+
+`http://127.0.0.1:3000/control`
+
+The scoreboard must work continuously for several hours without requiring manual browser refreshes.
+
+Implement smooth score-change animations without flickering or shifting layout.
+
+Keep CPU and GPU usage low because OBS and games may be running simultaneously.
+
+Test reconnect behavior and browser source reloads.
+
+## 16. Testing
+
+Implement automated tests for:
+
+- Provider response normalization.
+- Cricket legal-ball calculations.
+- Cricket manual score operations.
+- Football manual score operations.
+- Match selection and publication.
+- Manual override behavior.
+- API failure recovery.
+- Socket synchronization.
+- Configuration persistence.
+- Stale response handling.
+
+Use Playwright to test the frontend at:
+
+- 1920 × 1080.
+- 1280 × 720.
+- 1366 × 768.
+
+Verify that neither primary page has document-level overflow or visible scrollbars at the supported desktop resolutions.
+
+Verify the scoreboard has no clipped content.
+
+Test long team names, missing team logos and unavailable statistics.
+
+Ensure all buttons and controls work.
+
+## 17. Documentation
+
+Create a detailed README containing:
+
+- Installation instructions.
+- Development commands.
+- Production build commands.
+- OBS setup instructions.
+- Available routes.
+- Supported sports.
+- Supported and verified competitions.
+- Provider limitations.
+- Data attribution and licensing information.
+- Manual scoreboard instructions.
+- Troubleshooting.
+- Instructions for adding a new sport or data provider.
+
+Include a table distinguishing verified live data providers, partially supported providers and manual-only sports.
+
+## 18. Implementation instructions
+
+First inspect the existing project directory.
+
+If the directory is empty, initialize the project from scratch.
+
+Implement the entire application, not just a frontend mockup.
+
+Prioritize implementation in this order:
+
+1. Backend architecture and provider validation.
+2. Cricket and football data integration.
+3. Normalized sports data models.
+4. Real-time state synchronization.
+5. Private control dashboard.
+6. Broadcast scoreboard.
+7. Manual scoring functionality.
+8. Additional sport layouts.
+9. Persistence.
+10. Testing and documentation.
+
+Run the application and inspect the actual result.
+
+Fix all TypeScript errors, dependency issues, build failures and failing tests.
+
+Do not leave placeholder buttons, unfinished core functionality or fake live API responses.
+
+If a sports provider cannot be accessed or verified, document the limitation and keep that sport functional through manual mode.
+
+Make reasonable implementation decisions independently.
+
+At the end, provide a concise summary of what was built, the commands required to run it, test results, verified provider coverage and any remaining limitations.
+
+The final product should be a polished, reliable sports broadcast scoreboard that OffScript can use during real YouTube livestreams.

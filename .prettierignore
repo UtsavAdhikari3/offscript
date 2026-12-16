@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+.npm-cache
+docs/provider-samples
+test-results
+package-lock.json
+prompt.txt
