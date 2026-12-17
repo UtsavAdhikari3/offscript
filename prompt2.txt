@@ -1,0 +1,636 @@
+# OffScript — Cricket-First Broadcast UI Upgrade
+
+Act as a senior full-stack software engineer, sports broadcasting graphics designer and cricket statistics expert.
+
+Modify my existing OffScript scoreboard application. Do not create a new project from scratch.
+
+The application already has working sports data providers, match selection, a control dashboard, a broadcast scoreboard, real-time synchronization and OBS integration.
+
+I have decided to focus primarily on cricket for the initial launch of OffScript. Other sports will be developed further in the future.
+
+## 1. Preserve existing functionality
+
+Before making changes, thoroughly inspect the existing repository and understand its architecture.
+
+- Do not remove any existing sports.
+- Do not remove working API integrations.
+- Do not remove manual scoring features.
+- Do not break the existing control dashboard.
+- Preserve database/storage functionality and real-time synchronization.
+- Keep the existing non-cricket scoreboard layouts functional.
+- Make cricket the default selected sport where appropriate.
+- Focus this development phase primarily on cricket.
+
+Reuse existing components, providers, normalized data models and technologies wherever possible.
+
+## 2. Visual design direction
+
+Use the attached cricket broadcast screenshot as a reference for information hierarchy, density, cricket statistics and broadcast presentation.
+
+Create an original OffScript design rather than copying the reference interface exactly.
+
+The current UI looks too much like a conventional sports website. I want a professional, energetic television-style cricket broadcast dashboard.
+
+The redesigned cricket scoreboard should have:
+
+- Very large, prominent team scores.
+- Bold condensed broadcast typography.
+- Strong team-color differentiation.
+- Dynamic last-ball result display.
+- Dedicated batter and bowler profile cards.
+- Detailed cricket statistics.
+- Ball-by-ball over indicators.
+- A cricket stadium atmosphere.
+- Two dedicated live host camera spaces.
+- Edge-to-edge utilization of the available screen space.
+
+Retain the existing OffScript logo and visual identity.
+
+Use dark navy and black as the base, electric orange and blue for OffScript branding, and appropriate team-specific colors for match information.
+
+Avoid excessive whitespace, tiny unreadable statistics, generic website cards, excessive rounded corners and unnecessary navigation elements.
+
+## 3. Broadcast viewport
+
+Design the cricket broadcast layout primarily for 1920 × 1080 resolution.
+
+Requirements:
+
+- Fixed 16:9 broadcast composition.
+- No vertical scrolling.
+- No horizontal scrolling.
+- No clipped content.
+- Consistent scaling to 1280 × 720 and other 16:9 resolutions.
+- No interactive controls on the public scoreboard.
+- No browser navigation or dashboard menus.
+- No layout shifting when scores or player statistics change.
+- Legible typography when watched on mobile devices.
+
+Use a fixed design-coordinate system with responsive scaling so OBS camera placement remains consistent.
+
+## 4. Broadcast layout structure
+
+Divide the 1920 × 1080 canvas into six major sections.
+
+### Section A — Broadcast header
+
+Approximate vertical area: Y 0–70.
+
+Include:
+
+- Existing OffScript logo.
+- Tournament or series name.
+- Match number or match format.
+- LIVE, UPCOMING, INNINGS BREAK, STUMPS or FINAL status.
+- Venue where available.
+
+Keep the header compact so the actual cricket information receives maximum space.
+
+### Section B — Main cricket scoreboard
+
+Approximate vertical area: Y 70–245.
+
+Divide this section into three horizontal segments.
+
+Left segment:
+
+- Batting team name.
+- Team flag or approved logo.
+- Large runs/wickets display, such as 363/5.
+- Overs, such as 48.2.
+- Current innings information.
+- Batting indicator.
+
+Center segment:
+
+- Large last-ball result.
+- Examples: 0, 1, 2, 3, 4, 6, W, WD, NB.
+- Contextual text such as DOT BALL, FOUR, SIX, or WICKET.
+- Subtle event-specific animations.
+
+Right segment:
+
+- Bowling team name.
+- Team flag or approved logo.
+- Bowling indicator.
+- Previous innings score or target information when applicable.
+
+Do not display a misleading 0/0 score for a team that has not started batting. Display YET TO BAT or BOWLING instead.
+
+Support automatic reversal of batting and bowling teams when innings change.
+
+### Section C — Host commentary and stadium area
+
+Approximate vertical area: Y 255–615.
+
+Create a dedicated commentary area containing two equally sized host camera frames.
+
+Use these exact camera-content coordinates at 1920 × 1080:
+
+Host 1:
+
+- X: 64
+- Y: 275
+- Width: 560
+- Height: 315
+
+Host 2:
+
+- X: 1296
+- Y: 275
+- Width: 560
+- Height: 315
+
+Both camera areas have a 16:9 aspect ratio.
+
+Host 1 should have an orange border.
+
+Host 2 should have an electric blue border.
+
+Place configurable host display names below the camera-content areas.
+
+The middle space between both hosts should contain an original or appropriately licensed cricket stadium visual, atmospheric cricket pitch graphic or relevant match information.
+
+Do not show actual copyrighted cricket broadcast footage.
+
+Do not create a webcam capture feature inside the application.
+
+Do not request browser camera or microphone permissions.
+
+Do not implement video conferencing.
+
+The actual camera videos will be manually imported into OBS using VDO.Ninja browser sources. The web application only needs to provide stable, correctly positioned camera placeholders and surrounding graphics.
+
+Make the camera placeholders configurable through the control dashboard.
+
+Allow the operator to choose between:
+
+- Two hosts plus stadium.
+- Two larger host frames.
+- One host.
+- Scoreboard only.
+
+Changing layouts must not disrupt the live scoring system.
+
+### Section D — Match information and statistics strip
+
+Approximate vertical area: Y 624–696.
+
+Show the most relevant match context using compact broadcast-style information bars.
+
+Potential fields include:
+
+- Current run rate (CRR).
+- Required run rate (RRR).
+- Toss result.
+- Current partnership.
+- Last wicket.
+- Target.
+- Runs required.
+- Legal deliveries remaining.
+- Lead or deficit in Test cricket.
+
+Adapt this section dynamically depending on match format and innings.
+
+Never display fabricated win probabilities. Only show probabilities if they are legitimately available from a verified data provider.
+
+### Section E — Active player cards
+
+Approximate vertical area: Y 704–944.
+
+Create three horizontally aligned player panels.
+
+Panel 1: Current striker.
+
+- Player name.
+- Team indicator.
+- Player portrait where permitted and available.
+- Runs scored.
+- Balls faced.
+- Number of fours.
+- Number of sixes.
+- Strike rate.
+- Prominent striker indicator.
+
+Panel 2: Non-striker.
+
+- Player name.
+- Portrait where permitted and available.
+- Runs scored.
+- Balls faced.
+- Fours.
+- Sixes.
+- Strike rate.
+
+Panel 3: Current bowler.
+
+- Player name.
+- Portrait where permitted and available.
+- Overs bowled.
+- Maidens.
+- Runs conceded.
+- Wickets taken.
+- Economy rate.
+
+Display player scores in large broadcast typography.
+
+Examples:
+
+KL RAHUL — 24 (20)
+
+NITISH REDDY — 12 (8)
+
+A. FERNANDO — 1/61 (8.1)
+
+Use player images only when the source permits display. If images are unavailable, use a clean player initials graphic or an original generic cricket silhouette.
+
+Do not randomly generate portraits of real cricket players.
+
+All player panels must gracefully handle missing API data.
+
+### Section F — Ball-by-ball ticker
+
+Approximate vertical area: Y 956–1056.
+
+Create a high-visibility horizontal delivery timeline.
+
+Include:
+
+- Previous over deliveries.
+- Current over deliveries.
+- Runs scored this over.
+- Match status or latest event description.
+- Optional scrolling text within the ticker, but no page-level scrolling.
+
+Use distinct colors for ball outcomes:
+
+- Dot ball: dark gray.
+- One run: slate gray.
+- Two or three runs: yellow or amber.
+- Four: electric blue.
+- Six: green.
+- Wicket: red.
+- Wide: purple.
+- No-ball: orange.
+
+Support extra-run notation and combined outcomes when available.
+
+Do not interpret six delivery events as necessarily six legal balls. Wides and no-balls can create additional events.
+
+## 5. Cricket data enrichment
+
+Audit the existing cricket provider implementation.
+
+Determine which fields are already available from the current scoreboard endpoint and which fields require the provider's match-detail or summary endpoint.
+
+Where permitted and available, enrich live cricket matches with:
+
+- Complete innings scorecards.
+- Active batter statistics.
+- Current bowler statistics.
+- Recent deliveries.
+- Partnerships.
+- Fall of wickets.
+- Extras.
+- Toss information.
+- Match venue.
+- Playing XI.
+- Match result.
+- Target and revised target.
+- Match format.
+- Innings number.
+- Follow-on information.
+- Session information for Test matches.
+
+Inspect actual API responses instead of guessing the property names.
+
+Maintain the existing normalized provider architecture.
+
+Do not hardcode example player names, team scores or match statistics into the production UI.
+
+If data is missing:
+
+- Display an appropriate unavailable state.
+- Hide an irrelevant field.
+- Allow manual entry through the control dashboard.
+
+Never fabricate live cricket information.
+
+Do not introduce paid APIs or mandatory API keys.
+
+Respect provider restrictions, caching requirements and rate limits.
+
+## 6. Support different cricket formats
+
+Create format-aware cricket broadcast components.
+
+### T20 and T10
+
+Prioritize:
+
+- Current run rate.
+- Required run rate.
+- Runs remaining.
+- Balls remaining.
+- Target.
+- Current partnership.
+- Recent deliveries.
+- Powerplay information if available.
+
+### ODI
+
+Prioritize:
+
+- Innings score.
+- Overs.
+- Target.
+- Required runs.
+- Remaining deliveries.
+- Current and required run rate.
+- Batting and bowling statistics.
+
+### Test cricket
+
+Support:
+
+- Multiple innings for each team.
+- Day number.
+- Session information.
+- Lead or trail.
+- Follow-on.
+- Declarations.
+- Stumps.
+- Lunch and tea breaks.
+- Partnerships.
+- Last wicket.
+- Draw, win and innings-win results.
+
+Do not display limited-overs chase calculations during ordinary Test innings.
+
+### Special states
+
+Handle:
+
+- Rain delays.
+- Match interruptions.
+- DLS revised targets.
+- Reduced overs.
+- Super overs.
+- Innings breaks.
+- Abandoned matches.
+- Completed matches.
+- Upcoming matches.
+
+Missing or unusual cricket states must not break the UI.
+
+## 7. Cricket calculations
+
+Implement cricket mathematics correctly.
+
+Represent overs internally as the number of legal deliveries rather than decimal numbers.
+
+For example:
+
+29.1 overs represents 175 legal deliveries.
+
+29.5 overs represents 179 legal deliveries.
+
+After the next legal delivery, 29.5 becomes 30.0, not 29.6.
+
+Calculate:
+
+- Current run rate = runs × 6 / legal deliveries bowled.
+- Required run rate = runs required × 6 / legal deliveries remaining.
+- Batter strike rate = runs × 100 / balls faced.
+- Bowler economy = runs conceded × 6 / legal deliveries bowled.
+
+Use proper safeguards for zero denominators and unavailable values.
+
+Prefer authoritative provider values where format-specific rules or unusual match conditions affect calculations.
+
+Handle revised innings limits and targets correctly.
+
+Add automated tests covering these calculations.
+
+## 8. Live cricket event animations
+
+Implement polished, broadcast-quality animations for important match events.
+
+FOUR:
+
+- Electric blue accent.
+- Large FOUR notification.
+- Brief highlight across the scoreboard.
+
+SIX:
+
+- Green or gold accent.
+- Large SIX notification.
+- More energetic but controlled animation.
+
+WICKET:
+
+- Red accent.
+- Large WICKET notification.
+- Update the batter panels and team score appropriately.
+
+Milestones:
+
+- FIFTY.
+- CENTURY.
+- FIVE-WICKET HAUL.
+- INNINGS COMPLETE.
+- MATCH WON.
+
+Only trigger a milestone when supported by actual match data.
+
+Animations should generally last 1–3 seconds.
+
+Prevent repeated animations when the polling API returns an unchanged event.
+
+Use unique delivery identifiers or stable event fingerprints.
+
+Never interrupt or obscure the two host camera areas.
+
+Avoid flashing effects and excessive GPU usage.
+
+Allow the operator to disable animations.
+
+## 9. Cricket-focused control dashboard
+
+Improve the existing control dashboard for cricket operations while keeping all other sports available.
+
+Add cricket-specific controls for:
+
+- Match selection.
+- Competition selection.
+- Cricket format.
+- Automatic updates.
+- Manual scoring mode.
+- Delay synchronization.
+- Host display names.
+- Host camera layout.
+- Camera alignment guides.
+- Stadium background selection.
+- Team colors.
+- Player image visibility.
+- Player statistics visibility.
+- Ball-by-ball ticker visibility.
+- Event animation settings.
+- Scoreboard theme.
+- Compact mode.
+- Freeze and resume live updates.
+
+Provide cricket manual-scoring buttons for:
+
+- Dot ball.
+- 1, 2 and 3 runs.
+- Four.
+- Six.
+- Wide.
+- No-ball.
+- Wicket.
+- Byes.
+- Leg byes.
+- Undo.
+
+Manual scoring must account for legal deliveries, batter runs, team extras and innings state. If full scoring details are not known, request the necessary input rather than applying incorrect cricket assumptions.
+
+Show which fields are manually overridden.
+
+Do not allow an automatic API refresh to silently overwrite active manual overrides.
+
+## 10. OBS alignment tools
+
+Add a camera alignment guide mode.
+
+When enabled, display:
+
+- Exact camera positioning boundaries.
+- Host 1 and Host 2 labels.
+- Camera coordinate and dimension information.
+- Clearly visible alignment outlines.
+
+When disabled, remove the guide text and leave the normal broadcast artwork.
+
+The broadcast camera slots must remain fixed regardless of match events, innings changes or score changes.
+
+Document the exact OBS Edit Transform settings for each available host layout.
+
+Keep the scoreboard and camera sources independent.
+
+## 11. Preserve application routes
+
+Maintain the existing two primary pages.
+
+- `/control`
+- `/scoreboard`
+
+Add or retain query-based display variations where appropriate:
+
+- `/scoreboard?layout=cricket`
+- `/scoreboard?layout=cricket-dual-host`
+- `/scoreboard?layout=compact`
+
+Use the cricket dual-host layout as the default broadcast layout for cricket.
+
+Do not introduce unnecessary additional pages.
+
+Existing layouts for football, basketball, tennis and other sports must continue working.
+
+## 12. Visual assets
+
+Use original graphic assets or appropriately licensed visual assets.
+
+Bundle fallback assets locally where practical.
+
+The desired cricket background should resemble a professional floodlit cricket stadium, with an atmospheric dark navy treatment that matches OffScript branding.
+
+Do not display a stock stadium image as if it were a live view of the actual match venue.
+
+Avoid external image dependencies that could unexpectedly disappear during a livestream.
+
+## 13. Performance and reliability
+
+This application will run alongside OBS Studio for several hours at a time.
+
+Requirements:
+
+- Low CPU and GPU consumption.
+- Stable WebSocket reconnection.
+- Server-side request caching.
+- No redundant polling.
+- No memory leaks.
+- No unnecessary full-page rendering.
+- Smooth transitions without layout shifts.
+- Last-known-good score retention during API outages.
+- Clear stale-data indicators.
+- Graceful handling of missing player and delivery statistics.
+
+Preserve existing error handling and security safeguards.
+
+## 14. Testing
+
+Test using:
+
+- A live or recorded T20 match response.
+- An ODI match response.
+- A Test match response.
+- A completed match.
+- Missing player statistics.
+- Missing recent deliveries.
+- Innings transitions.
+- API failures.
+- Manual scoring.
+- Host layout switching.
+
+Use clearly labeled fixtures for development testing, never fake production live data.
+
+Run the frontend at 1920 × 1080 and 1280 × 720.
+
+Verify:
+
+- No page overflow.
+- No clipped player names.
+- No overlapping scoreboard components.
+- Correct host camera placement.
+- Readability on smaller screens.
+- No duplicate event animations.
+- All existing non-cricket sports still function.
+
+Capture and inspect screenshots of the completed broadcast layout.
+
+## 15. Final implementation instructions
+
+Implement the actual changes in the existing project.
+
+Do not merely describe the solution.
+
+First inspect the current codebase, then incrementally upgrade the cricket experience.
+
+Prioritize:
+
+1. Cricket broadcast layout.
+2. Host camera placement.
+3. Enriched cricket data models.
+4. Active player cards.
+5. Ball-by-ball ticker.
+6. Format-specific statistics.
+7. Live event animations.
+8. Cricket control dashboard improvements.
+9. Testing.
+10. Documentation.
+
+Run the project, resolve build failures, fix TypeScript errors and verify that existing features remain operational.
+
+At completion, report:
+
+- Files changed.
+- New cricket features.
+- Verified data availability.
+- Unsupported data fields.
+- OBS configuration instructions.
+- Test results.
+- Any remaining limitations.
+
+The final product should feel like a premium, original cricket commentary broadcast platform built specifically for OffScript.

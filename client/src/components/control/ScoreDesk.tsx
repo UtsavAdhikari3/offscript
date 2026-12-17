@@ -1,3 +1,4 @@
+import { CricketActions } from './CricketActions';
 import { Pencil, Undo2, Play, Pause, MousePointer2, Zap } from 'lucide-react';
 import type { Action, Control } from '../../../../shared/schema';
 export function ScoreDesk({
@@ -62,31 +63,7 @@ export function ScoreDesk({
         <div className="manual-desk">
           <div className="quick-actions">
             {m.data.kind === 'cricket' ? (
-              (['0', '1', '2', '3', '4', '6', 'W', 'Wd', 'Nb'] as const).map((outcome) => (
-                <button
-                  disabled={disabled}
-                  key={outcome}
-                  className={`quick-score ball-${outcome}`}
-                  onClick={() => onAction({ type: 'ball', outcome })}
-                >
-                  <b>{outcome === '0' ? '•' : outcome}</b>
-                  <span>
-                    {outcome === '0'
-                      ? 'Dot'
-                      : outcome === 'W'
-                        ? 'Wicket'
-                        : outcome === 'Wd'
-                          ? 'Wide'
-                          : outcome === 'Nb'
-                            ? 'No-ball'
-                            : outcome === '4'
-                              ? 'Four'
-                              : outcome === '6'
-                                ? 'Six'
-                                : 'Run' + (outcome === '1' ? '' : 's')}
-                  </span>
-                </button>
-              ))
+              <CricketActions key={m.id} m={m} d={m.data} disabled={disabled} send={onAction} />
             ) : m.data.kind === 'tennis' || m.data.kind === 'f1' ? (
               <div className="sport-editor-prompt">
                 <b>
@@ -113,7 +90,11 @@ export function ScoreDesk({
             )}
           </div>
           <div className="desk-bottom">
-            <span>Preview only • Publish to send scores live</span>
+            <span>
+              {m.data.kind === 'cricket' && m.data.nextBowler
+                ? 'Over complete • Enter the next bowler in Edit details'
+                : 'Preview only • Publish to send scores live'}
+            </span>
             <div>
               {(m.data.kind === 'football' || m.data.kind === 'basketball') && (
                 <button
@@ -137,7 +118,7 @@ export function ScoreDesk({
           </div>
         </div>
       )}
-      {control.settings.mode === 'hybrid' && control.overrides.length > 0 && (
+      {control.overrides.length > 0 && (
         <div className="override-strip">
           <span>LOCKED GROUPS</span>
           {control.overrides.map((key) => (

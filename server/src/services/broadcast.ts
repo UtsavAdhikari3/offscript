@@ -63,7 +63,21 @@ export class BroadcastService extends EventEmitter {
       this.active = saved.active;
       this.activeSettings = saved.activeSettings;
       this.activeOverrides = saved.activeOverrides;
-      this.broadcast.delayed = !!this.active;
+      this.broadcast.delayed = !!this.active && this.broadcast.match?.status !== 'completed';
+      // Older saves kept the original selection in preview while the program advanced.
+      const draft = this.control.draft;
+      if (
+        this.active?.sport === 'cricket' &&
+        this.active.provider === 'espn' &&
+        draft?.provider === 'espn' &&
+        draft.id === this.active.id &&
+        draft.updatedAt < this.active.updatedAt &&
+        this.control.settings.mode === 'auto' &&
+        !this.control.overrides.length &&
+        !this.activeOverrides.length
+      ) {
+        this.control.draft = structuredClone(this.active);
+      }
       if (this.broadcast.match?.status === 'live') {
         this.broadcast.match.statusText = 'Restored score • awaiting verification';
         this.broadcast.match.status = 'upcoming';
@@ -105,6 +119,10 @@ export class BroadcastService extends EventEmitter {
     }
   }
   select(match: Match | null) {
+    if (match?.sport === 'cricket' && match.provider === 'espn') {
+      this.control.settings.mode = 'auto';
+      this.control.settings.colors = [match.teams[0].color, match.teams[1].color];
+    }
     this.control.draft = match ? structuredClone(match) : null;
     this.control.overrides = [];
     this.control.selectedSport = match?.sport ?? this.control.selectedSport;
@@ -161,7 +179,12 @@ export class BroadcastService extends EventEmitter {
   publish() {
     if (!this.control.draft) throw new Error('Choose a match before publishing');
     this.epoch++;
-    this.queue = [];
+    if (
+      this.control.draft.sport !== 'cricket' ||
+      this.active?.id !== this.control.draft.id ||
+      this.activeSettings.delay !== this.control.settings.delay
+    )
+      this.queue = [];
     this.active = structuredClone(this.control.draft);
     this.activeSettings = structuredClone(this.control.settings);
     this.activeOverrides = [...this.control.overrides];
@@ -264,6 +287,14 @@ export class BroadcastService extends EventEmitter {
       if (epoch !== this.epoch) return;
       if (fresh.updatedAt < m.updatedAt) return;
       for (const key of this.activeOverrides) (fresh as any)[key] = structuredClone(m[key]);
+      // A camera/settings-only publication must not rewind a preview left on the live match.
+      if (
+        m.sport === 'cricket' &&
+        this.control.settings.mode !== 'manual' &&
+        JSON.stringify(this.control.draft) === JSON.stringify(m)
+      ) {
+        this.control.draft = structuredClone(fresh);
+      }
       this.active = fresh;
       this.broadcast.delayed = false;
       this.enqueue(fresh);

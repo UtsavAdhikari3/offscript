@@ -1,5 +1,7 @@
 # Provider verification — 2026-12-15
 
+The [17 December cricket audit](CRICKET.md#data-verified-on-17-december-2026) adds live T20, Test and completed ODI excerpts, structured delivery outcomes and innings scorecards. It supersedes the earlier cricket coverage notes below.
+
 These observations came from real HTTP requests in this workspace. Saved samples are test fixtures only and are never used as runtime fallbacks.
 
 ## ESPN

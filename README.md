@@ -51,12 +51,13 @@ Click **Create manual match** for the currently selected sport, then **Edit deta
 
 ### Cricket
 
+See the [cricket studio guide](docs/CRICKET.md) for camera coordinates, format settings, data coverage and the delivery editor.
+
 - Edit both teams' runs, wickets, **integer legal-ball totals**, innings, batting team, format, ball limit, target, extras, batters, striker, bowler/figures, partnership, recent balls, and result.
 - Six legal deliveries make an over. 119 legal balls is `19.5`, not 19.5 decimal overs. The editor shows the over equivalent beside the legal-ball input.
-- Dot / 1 / 2 / 3 / Four / Six count one legal ball. Wicket counts one legal ball and resets the dismissed striker's entry. Enter the next batter before the next delivery.
-- Wide and No-ball add one extra without advancing the legal-ball total. These quick actions represent the basic one-run penalty. Use Edit details for combined no-ball boundaries, byes/leg-byes, run-outs with completed runs, penalty runs, unusual dismissals, revised targets, and other compound scoring decisions.
-- Odd runs and completed overs change the striker. Quick scoring stops at ten wickets, the ball limit, or a reached target. Set the next innings and batting team explicitly.
-- Blank ball limit supports Test cricket. Target and partnership can be blank. Rates use legal balls and guard against division by zero.
+- Dot, 1, 2, 3, Four and Six record a legal ball. Wide, No-ball, Byes, Leg byes and Wicket open a detail form. Confirm the runs, dismissal and bowler credit as applicable.
+- Odd runs change ends. A completed over changes ends again. Enter the next bowler's name and figures in Edit details, or clear an unknown bowler. Quick scoring stops at the wicket limit, ball limit or target.
+- Use the arrow labeled Innings to archive the score and choose the next batting side, target and legal ball limit. Test matches use a blank limit.
 - Undo retains up to 100 preview operations during the current server session. Undo also restores the previous override locks. Publish again if you want an undo to reach the audience.
 
 ### Football
@@ -86,15 +87,17 @@ URL variants use the same page:
 | URL | Output |
 | --- | --- |
 | `/scoreboard` | Published layout (full dashboard by default) |
+| `/scoreboard?layout=cricket` | Full cricket with published camera preset |
+| `/scoreboard?layout=cricket-dual-host` | Force the standard dual-host cricket frames |
 | `/scoreboard?layout=full` | Force full layout |
 | `/scoreboard?layout=compact` | Top horizontal score strip |
 | `/scoreboard?layout=lower-third` | Bottom score strip |
 | `/scoreboard?transparent=true` | Transparent outside scoreboard panels |
 | `/scoreboard?layout=lower-third&transparent=true` | Transparent lower third |
 
-Explicit URL options override the corresponding published display setting for that browser source. The design canvas fits inside any viewport while maintaining its 16:9 aspect ratio. Scale is limited to 50–100% so the output stays within the canvas.
+Explicit URL options override the corresponding published display setting for that browser source. The design canvas fits inside any viewport while maintaining its 16:9 aspect ratio. Full cricket stays at 100% for camera alignment. Other compositions support 50–100% scale.
 
-Stream delay is 0–180 seconds. Publication and automatic scores enter a delayed queue; new publication replaces the previous queue. Visibility and freeze remain immediate. A first publication with delay leaves the output on standby until due. A pending delay queue is intentionally not replayed after a server restart.
+Stream delay is 0–180 seconds. Publication and automatic scores enter a delayed queue; publishing the same cricket match at the same delay keeps queued balls. Switching matches or changing delay replaces that queue. Visibility and freeze remain immediate. A first publication with delay leaves the output on standby until due. A pending delay queue is intentionally not replayed after a server restart.
 
 ## Verified provider coverage
 
@@ -150,7 +153,7 @@ Browser tests use Microsoft Edge by default on this Windows workspace. For cross
 npx playwright install chromium
 ```
 
-Set `PLAYWRIGHT_CHANNEL=chromium` before `npm run test:e2e` (`$env:PLAYWRIGHT_CHANNEL='chromium'` in PowerShell). Tests operate on the running application and deliberately change its preview/program; use a separate `DATA_FILE` if you need to preserve an existing show. Screenshots and failure traces are written to `test-results/`.
+Set `PLAYWRIGHT_CHANNEL=chromium` before `npm run test:e2e` (`$env:PLAYWRIGHT_CHANNEL='chromium'` in PowerShell). Tests operate on the running application and deliberately change its preview/program; set `OFFSCRIPT_TEST_URL` to the test server origin and use a separate `DATA_FILE` if you need to preserve an existing show. Screenshots and failure traces are written to `test-results/`.
 
 Coverage includes legal-ball arithmetic, extras/wickets/innings bounds, football scoring, basketball clocks, external normalization, request deduplication and 429 handling, selection/publication separation, undo, override preservation, stale-response rejection, delayed queues, freeze/resume, failure recovery, persistence, socket reload/reconnect, write protection, all eight sport layouts, long team names, unavailable statistics, broken logos, transparency, fullscreen, and viewport overflow at 1920×1080, 1280×720, 1366×768.
 

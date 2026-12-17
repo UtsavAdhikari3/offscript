@@ -1,3 +1,5 @@
+import { newBatter, scoreBall, startInnings } from './cricket';
+export { rate } from './cricket';
 import { type Action, type Match, type Sport, matchSchema } from './schema';
 export const overs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 export function parseOvers(value: string): number {
@@ -6,8 +8,7 @@ export function parseOvers(value: string): number {
   const [o, b = '0'] = value.split('.');
   return Number(o) * 6 + Number(b);
 }
-export const rate = (runs: number, balls: number) =>
-  balls > 0 ? ((runs * 6) / balls).toFixed(2) : '—';
+
 export function clockSeconds(
   data: { seconds: number; running: boolean; clockAt: number },
   countdown = false,
@@ -54,10 +55,7 @@ export function createMatch(sport: Sport, demo = false): Match {
         balls: [0, 0],
         maxBalls: 120,
         target: null,
-        batters: [
-          { name: '', runs: 0, balls: 0 },
-          { name: '', runs: 0, balls: 0 },
-        ],
+        batters: [newBatter(), newBatter()],
         striker: 0,
         bowler: '',
         bowlerFigures: '',
@@ -136,12 +134,13 @@ export function createMatch(sport: Sport, demo = false): Match {
     m.data.wickets = [3, 0];
     m.data.balls = [96, 0];
     m.data.batters = [
-      { name: 'A. Sharma', runs: 58, balls: 36 },
-      { name: 'R. Karki', runs: 24, balls: 18 },
+      { name: 'A. Sharma', runs: 58, balls: 36, fours: 6, sixes: 2 },
+      { name: 'R. Karki', runs: 24, balls: 18, fours: 2, sixes: 1 },
     ];
     m.data.bowler = 'S. Kumar';
     m.data.bowlerFigures = '2–22 (3.0)';
-    m.data.recent = ['1', '4', '0', '6', '1', '2'];
+    m.data.bowling = { balls: 18, maidens: 0, conceded: 22, wickets: 2 };
+    m.data.recent = ['0', 'Wd', '4', '0', '1', '1', '0', '1', '4', '0', '6', '1', '2'];
     m.data.partnership = 42;
     m.teams[0].score = 142;
     m.status = 'live';
@@ -162,38 +161,10 @@ export function applyAction(source: Match, action: Action): Match {
     return matchSchema.parse({ ...action.match, updatedAt: Date.now() });
   }
   if (action.type === 'event') m.events = [...m.events, action.text].slice(-50);
-  if (action.type === 'ball') {
-    if (d.kind !== 'cricket') throw new Error('Cricket action requires a cricket match');
-    if (d.striker === null) throw new Error('Choose the striker in Edit details before scoring');
-    const t = d.batting;
-    if (d.wickets[t] >= 10 || (d.maxBalls !== null && d.balls[t] >= d.maxBalls))
-      throw new Error('Innings complete. Start the next innings before scoring.');
-    if (d.target !== null && d.runs[t] >= d.target) throw new Error('Target reached');
-    const o = action.outcome;
-    const extra = o === 'Wd' || o === 'Nb';
-    const runs = extra ? 1 : o === 'W' ? 0 : Number(o);
-    const striker = d.batters[d.striker];
-    d.runs[t] += runs;
-    if (!extra) {
-      d.balls[t]++;
-      striker.balls++;
-    } else d.extras++;
-    if (o === 'W') {
-      d.wickets[t]++;
-      d.partnership = 0;
-      d.batters[d.striker] = { name: '', runs: 0, balls: 0 };
-    } else {
-      if (!extra) striker.runs += runs;
-      if (d.partnership !== null) d.partnership += runs;
-    }
-    if (!extra && runs % 2 === 1) d.striker = d.striker === 0 ? 1 : 0;
-    if (!extra && d.balls[t] % 6 === 0) d.striker = d.striker === 0 ? 1 : 0;
-    d.recent = [...d.recent, o].slice(-24);
-    d.known = true;
-    m.teams[t].score = d.runs[t];
-    delete m.teams[t].scoreText;
-    m.status = 'live';
-    m.statusText = `${m.teams[t].name} batting`;
+  if (action.type === 'ball' || action.type === 'innings') {
+    if (d.kind !== 'cricket') throw Error('Cricket action requires a cricket match');
+    if (action.type === 'ball') scoreBall(m, d, action);
+    else startInnings(m, d, action);
   }
   if (action.type === 'score') {
     if (d.kind === 'cricket' || d.kind === 'tennis' || d.kind === 'f1')

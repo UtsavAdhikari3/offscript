@@ -1,18 +1,23 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { Radio, Trophy } from 'lucide-react';
 import type { Broadcast, Match, Settings } from '../../../../shared/schema';
-import { clockSeconds, clockText, overs, rate } from '../../../../shared/scoring';
+import { clockSeconds, clockText, overs } from '../../../../shared/scoring';
 import { Brand } from '../shared/Brand';
-function useClock() {
+import { CricketBoard } from './CricketBoard';
+import { scoreText } from './cricketDisplay';
+function useClock(running: boolean) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [running]);
   return now;
 }
 export function teamScore(m: Match, index: number) {
+  if (m.data.kind === 'cricket') return scoreText(m, m.data, index);
   if (
     m.provider === 'espn' &&
     m.sport !== 'tennis' &&
@@ -20,11 +25,7 @@ export function teamScore(m: Match, index: number) {
     m.teams[index].scoreText === undefined
   )
     return '—';
-  if (m.data.kind === 'cricket') {
-    if (m.provider === 'espn' && m.teams[index].scoreText)
-      return m.teams[index].scoreText!.split(' (')[0];
-    return `${m.data.runs[index]}/${m.data.wickets[index]}`;
-  }
+
   if (m.data.kind === 'tennis') return String(m.data.sets[index]);
   return String(m.teams[index].score);
 }
@@ -37,90 +38,6 @@ function TeamMark({ team, logos }: { team: Match['teams'][0]; logos: boolean }) 
       ) : (
         <span>{team.short.slice(0, 3).toUpperCase()}</span>
       )}
-    </div>
-  );
-}
-export function CricketScoreboard({ match, settings }: { match: Match; settings: Settings }) {
-  const d = match.data;
-  if (d.kind !== 'cricket') return null;
-  const t = d.batting;
-  const needed = d.target !== null ? Math.max(0, d.target - d.runs[t]) : null;
-  const left = d.maxBalls !== null ? Math.max(0, d.maxBalls - d.balls[t]) : null;
-  return (
-    <>
-      {settings.statistics && d.known && (
-        <div className="broadcast-stats">
-          <Stat label="Current run rate" value={rate(d.runs[t], d.balls[t])} />
-          <Stat
-            label="Innings"
-            value={`${d.innings}${d.innings === 1 ? 'st' : d.innings === 2 ? 'nd' : d.innings === 3 ? 'rd' : 'th'}`}
-          />
-          {d.target !== null && <Stat label="Target" value={d.target} />}
-          <Stat
-            label={needed !== null ? 'Runs required' : 'Partnership'}
-            value={needed ?? d.partnership ?? '—'}
-          />
-          {left !== null && <Stat label="Balls remaining" value={left} />}
-          <Stat
-            label="Required rate"
-            value={needed !== null && left !== null ? rate(needed, left) : '—'}
-          />
-        </div>
-      )}
-      <div className="cricket-bottom">
-        {settings.players && d.batters.some((b) => b.name) && (
-          <div className="batters">
-            <div className="table-head">
-              <span>AT THE CREASE</span>
-              <span>R</span>
-              <span>B</span>
-              <span>SR</span>
-            </div>
-            {d.batters
-              .filter((b) => b.name)
-              .map((b, i) => (
-                <div className="batter-row" key={i}>
-                  <span>
-                    {b.name}
-                    {i === d.striker && <i className="striker" />}
-                  </span>
-                  <b>{b.runs}</b>
-                  <span>{b.balls}</span>
-                  <span>{b.balls ? ((b.runs / b.balls) * 100).toFixed(1) : '—'}</span>
-                </div>
-              ))}
-          </div>
-        )}
-        <div className="delivery-panel">
-          {settings.players && d.bowler && (
-            <div className="bowler-line">
-              <span>BOWLING</span>
-              <b>{d.bowler}</b>
-              <strong>{d.bowlerFigures}</strong>
-            </div>
-          )}
-          {settings.events && d.recent.length > 0 && (
-            <>
-              <div className="eyebrow">RECENT DELIVERIES</div>
-              <div className="deliveries">
-                {d.recent.slice(-8).map((b, i) => (
-                  <span key={i} className={`ball ball-${b}`}>
-                    {b === '0' ? '•' : b}
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="broadcast-stat">
-      <span>{label}</span>
-      <strong>{value}</strong>
     </div>
   );
 }
@@ -281,16 +198,22 @@ export function ScoreCanvas({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [factor, setFactor] = useState(1);
-  const now = useClock();
-  useEffect(() => {
+  const data = state.match?.data;
+  const now = useClock(!!data && 'running' in data && data.running && !state.frozen);
+  const fullCricket = data?.kind === 'cricket' && (layout ?? state.settings.layout) === 'full';
+  const width = fullCricket ? 1920 : 1600,
+    height = fullCricket ? 1080 : 900;
+  useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
+    // Apply the new design size before the first frame after a sport or layout switch.
+    setFactor(Math.min(element.clientWidth / width, element.clientHeight / height));
     const observer = new ResizeObserver(([entry]) =>
-      setFactor(Math.min(entry.contentRect.width / 1600, entry.contentRect.height / 900)),
+      setFactor(Math.min(entry.contentRect.width / width, entry.contentRect.height / height)),
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [width, height]);
   const m = state.match;
   const s = state.settings;
   const variant = layout ?? s.layout;
@@ -304,7 +227,7 @@ export function ScoreCanvas({
     >
       <div
         className={`broadcast-canvas layout-${variant} ${clear ? 'clear' : ''} ${preview ? 'is-preview' : ''}`}
-        style={{ width: 1600, height: 900, transform: `translate(-50%,-50%) scale(${factor})` }}
+        style={{ width, height, transform: `translate(-50%,-50%) scale(${factor})` }}
       >
         {!state.visible && !preview ? null : !m ? (
           <div className="standby">
@@ -326,6 +249,8 @@ export function ScoreCanvas({
               <Radio size={20} /> {preview ? 'PREVIEW STANDING BY' : 'BROADCAST STANDING BY'}
             </div>
           </div>
+        ) : fullCricket ? (
+          <CricketBoard state={state} />
         ) : (
           <div
             className="score-design"
@@ -389,7 +314,7 @@ export function ScoreCanvas({
                       >
                         {teamScore(m, i)}
                       </motion.strong>
-                      {m.data.kind === 'cricket' && m.data.known && (
+                      {m.data.kind === 'cricket' && m.data.known && /^\d/.test(teamScore(m, i)) && (
                         <span>
                           {overs(m.data.balls[i])}
                           {m.data.maxBalls ? ` / ${overs(m.data.maxBalls)}` : ''} OVERS
@@ -402,7 +327,6 @@ export function ScoreCanvas({
               </div>
             )}
             <div className="score-detail">
-              <CricketScoreboard match={m} settings={s} />
               <FootballScoreboard match={m} settings={s} now={scoreNow} />
               <BasketballScoreboard match={m} settings={s} now={scoreNow} />
               <TennisScoreboard match={m} />

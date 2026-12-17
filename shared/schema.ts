@@ -32,11 +32,44 @@ const teamSchema = z.object({
   score: count,
   scoreText: text.optional(),
 });
-const batter = z.object({ name: text, runs: count, balls: count });
+const side = z.union([z.literal(0), z.literal(1)]);
+const batter = z.object({
+  name: text,
+  runs: count,
+  balls: count,
+  fours: count.optional(),
+  sixes: count.optional(),
+});
+const bowling = z.object({
+  balls: count.optional(),
+  maidens: count.optional(),
+  conceded: count.optional(),
+  wickets: count.optional(),
+});
+const inningsCard = z.object({
+  innings: count,
+  team: side,
+  runs: count,
+  wickets: count,
+  balls: count,
+  declared: z.boolean().optional(),
+  extras: count.optional(),
+  followOn: z.boolean().optional(),
+  partnerships: z.array(count).max(30).optional(),
+  fall: z.array(text).max(20).optional(),
+  batting: z
+    .array(batter.extend({ dismissal: text.optional() }))
+    .max(30)
+    .optional(),
+  bowling: z
+    .array(bowling.extend({ name: text }))
+    .max(30)
+    .optional(),
+});
 const cricket = z.object({
   kind: z.literal('cricket'),
   format: text,
-  innings: z.number().int().min(1).max(4),
+  innings: z.number().int().min(1).max(100),
   batting: z.union([z.literal(0), z.literal(1)]),
   runs: pair(count),
   wickets: pair(z.number().int().min(0).max(10)),
@@ -47,11 +80,35 @@ const cricket = z.object({
   striker: z.union([z.literal(0), z.literal(1)]).nullable(),
   bowler: text,
   bowlerFigures: text,
+  bowling: bowling.optional(),
+  overConceded: count.optional(),
+  nextBowler: z.boolean().optional(),
+  cards: z.array(inningsCard).max(100).optional(),
+  xi: pair(z.array(text).max(11)).optional(),
+  phase: text.optional(),
+  toss: text.optional(),
+  matchNumber: text.optional(),
+  session: text.optional(),
+  lastWicket: text.optional(),
+  powerplay: text.optional(),
+  lead: z.number().int().min(-100000).max(100000).optional(),
+  reduced: z.boolean().optional(),
+  superOver: z.boolean().optional(),
+  revised: z.boolean().optional(),
+  followOn: z.boolean().optional(),
+  declared: z.boolean().optional(),
+  deliveryId: text.optional(),
+  overRuns: count.optional(),
+  crr: z.number().nonnegative().optional(),
+  rrr: z.number().nonnegative().optional(),
+  // Old saved matches always had a numeric extras field.
+  extrasUnknown: z.boolean().optional(),
   extras: count,
   recent: z.array(text).max(24),
   partnership: count.nullable(),
   known: z.boolean(),
 });
+export type Cricket = z.infer<typeof cricket>;
 const football = z.object({
   kind: z.literal('football'),
   seconds: count,
@@ -125,9 +182,16 @@ export const settingsSchema = z.object({
   events: z.boolean(),
   branding: z.boolean(),
   delay: z.number().int().min(0).max(180),
+  hosts: pair(z.string().max(42)).default(['Host 1', 'Host 2']),
+  cameras: z.enum(['dual', 'large', 'single', 'none']).default('dual'),
+  stadium: z.enum(['floodlights', 'twilight', 'studio']).default('floodlights'),
+  theme: z.enum(['midnight', 'carbon']).default('midnight'),
+  guides: z.boolean().default(false),
+  portraits: z.boolean().default(true),
+  animations: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof settingsSchema>;
-export const defaultSettings: Settings = {
+export const defaultSettings: Settings = settingsSchema.parse({
   mode: 'auto',
   autoUpdate: true,
   interval: 30,
@@ -141,7 +205,7 @@ export const defaultSettings: Settings = {
   events: true,
   branding: true,
   delay: 0,
-};
+});
 export type Competition = {
   id: string;
   name: string;
@@ -179,7 +243,21 @@ export type Health = {
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('ball'),
-    outcome: z.enum(['0', '1', '2', '3', '4', '6', 'W', 'Wd', 'Nb']),
+    outcome: z.enum(['0', '1', '2', '3', '4', '6', 'W', 'Wd', 'Nb', 'B', 'Lb']),
+    additional: z.number().int().min(0).max(9).optional(),
+    source: z.enum(['bat', 'byes', 'leg byes']).optional(),
+    dismissed: side.optional(),
+    credited: z.boolean().optional(),
+    incoming: text.optional(),
+  }),
+  z.object({
+    type: z.literal('innings'),
+    batting: side,
+    target: count.nullable(),
+    maxBalls: count.nullable(),
+    superOver: z.boolean(),
+    followOn: z.boolean(),
+    declared: z.boolean(),
   }),
   z.object({
     type: z.literal('score'),

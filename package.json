@@ -14,6 +14,8 @@
     "format:check": "prettier --check client server shared scripts tests *.ts *.json"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tailwindcss/vite": "^4.1.0",
     "express": "^5.1.0",
     "framer-motion": "^12.0.0",
@@ -33,11 +35,11 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.0",
     "esbuild": "^0.25.0",
+    "prettier": "^3.6.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vite": "^6.1.0",
-    "vitest": "^5.1.2",
-    "prettier": "^3.6.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.18"

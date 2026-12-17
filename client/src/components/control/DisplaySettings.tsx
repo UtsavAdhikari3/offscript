@@ -35,11 +35,13 @@ export function Toggle({
   );
 }
 export function DisplaySettings({
+  cricket,
   settings: s,
   change,
   disabled,
 }: {
   settings: Settings;
+  cricket: boolean;
   change: (patch: Partial<Settings>) => void;
   disabled: boolean;
 }) {
@@ -83,22 +85,108 @@ export function DisplaySettings({
             onChange={(v) => change({ transparent: v })}
             disabled={disabled}
           />
-          <div className="range-label">
-            <span>Scoreboard scale</span>
-            <b>{Math.round(s.scale * 100)}%</b>
-          </div>
-          <input
-            aria-label="Scoreboard scale"
-            type="range"
-            min="50"
-            max="100"
-            defaultValue={s.scale * 100}
-            key={s.scale}
-            onPointerUp={(e) => change({ scale: Number(e.currentTarget.value) / 100 })}
-            onKeyUp={(e) => change({ scale: Number(e.currentTarget.value) / 100 })}
-            disabled={disabled}
-          />
+          {cricket && s.layout === 'full' ? (
+            <p className="helper">Full cricket uses fixed OBS coordinates at 100%.</p>
+          ) : (
+            <>
+              <div className="range-label">
+                <span>Scoreboard scale</span>
+                <b>{Math.round(s.scale * 100)}%</b>
+              </div>
+              <input
+                aria-label="Scoreboard scale"
+                type="range"
+                min="50"
+                max="100"
+                defaultValue={s.scale * 100}
+                key={s.scale}
+                onPointerUp={(e) => change({ scale: Number(e.currentTarget.value) / 100 })}
+                onKeyUp={(e) => change({ scale: Number(e.currentTarget.value) / 100 })}
+                disabled={disabled}
+              />
+            </>
+          )}
         </div>
+        {cricket && (
+          <div className="settings-group cricket-options">
+            <div className="section-label">CRICKET STUDIO</div>
+            <label>
+              Host layout
+              <select
+                disabled={disabled}
+                value={s.cameras}
+                onChange={(e) => change({ cameras: e.target.value as Settings['cameras'] })}
+              >
+                <option value="dual">Two hosts + stadium</option>
+                <option value="large">Two larger hosts</option>
+                <option value="single">One host</option>
+                <option value="none">Scoreboard only</option>
+              </select>
+            </label>
+            {s.hosts.map((name, i) => (
+              <label key={i}>
+                Host {i + 1} display name
+                <input
+                  key={name}
+                  defaultValue={name}
+                  maxLength={42}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                  onBlur={(e) => {
+                    const hosts: [string, string] = [...s.hosts];
+                    hosts[i] = e.target.value.trim();
+                    if (name !== hosts[i]) change({ hosts });
+                  }}
+                />
+              </label>
+            ))}
+            <Toggle
+              label="Camera alignment guides"
+              checked={s.guides}
+              disabled={disabled}
+              onChange={(guides) => change({ guides })}
+            />
+            <label>
+              Stadium background
+              <select
+                disabled={disabled}
+                value={s.stadium}
+                onChange={(e) => change({ stadium: e.target.value as Settings['stadium'] })}
+              >
+                <option value="floodlights">Floodlights</option>
+                <option value="twilight">Twilight</option>
+                <option value="studio">Studio</option>
+              </select>
+            </label>
+            <label>
+              Scoreboard theme
+              <select
+                disabled={disabled}
+                value={s.theme}
+                onChange={(e) => change({ theme: e.target.value as Settings['theme'] })}
+              >
+                <option value="midnight">Midnight</option>
+                <option value="carbon">Carbon</option>
+              </select>
+            </label>
+            <Toggle
+              label="Player images / initials"
+              checked={s.portraits}
+              disabled={disabled}
+              onChange={(portraits) => change({ portraits })}
+            />
+            <Toggle
+              label="Event animations"
+              checked={s.animations}
+              disabled={disabled}
+              onChange={(animations) => change({ animations })}
+            />
+            {s.layout !== 'full' && (
+              <p className="helper">Choose Full to show camera frames and player panels.</p>
+            )}
+          </div>
+        )}
         <div className="settings-group">
           <div className="section-label">
             <Palette size={13} />
@@ -139,7 +227,7 @@ export function DisplaySettings({
           ).map(([key, label]) => (
             <Toggle
               key={key}
-              label={label}
+              label={cricket && key === 'events' ? 'Ball-by-ball ticker' : label}
               checked={s[key]}
               disabled={disabled}
               onChange={(value) => change({ [key]: value })}

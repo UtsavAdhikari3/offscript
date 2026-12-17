@@ -6,7 +6,7 @@ import { BroadcastService } from '../../server/src/services/broadcast';
 import { JsonStore } from '../../server/src/storage/jsonStore';
 import { createMatch } from '../../shared/scoring';
 import type { SportsProvider } from '../../server/src/providers/types';
-import type { Match } from '../../shared/schema';
+import type { Control, Match } from '../../shared/schema';
 const dirs: string[] = [];
 function make(provider?: Partial<SportsProvider>) {
   const dir = mkdtempSync(join(tmpdir(), 'offscript-test-'));
@@ -22,6 +22,65 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 describe('authoritative broadcast state', () => {
+  it('restores completed cricket without a permanent outage warning or an older automatic draft', () => {
+    const { service, store } = make();
+    const m = createMatch('cricket');
+    m.provider = 'espn';
+    m.status = 'completed';
+    service.select(m);
+    service.publish();
+    const saved = store.read() as { control: Control };
+    saved.control.draft!.status = 'live';
+    saved.control.draft!.updatedAt--;
+    store.write(saved);
+    const restored = new BroadcastService(store, {});
+    expect(restored.control.draft?.status).toBe('completed');
+    expect(restored.broadcast.delayed).toBe(false);
+  });
+  it('keeps queued cricket deliveries in order through a camera layout change', () => {
+    vi.useFakeTimers();
+    const { service: s } = make();
+    s.select(createMatch('cricket'));
+    s.settings({ delay: 10 });
+    s.manual({ type: 'ball', outcome: '4' });
+    s.publish();
+    vi.advanceTimersByTime(5000);
+    s.settings({ cameras: 'single' });
+    s.manual({ type: 'ball', outcome: '6' });
+    s.publish();
+    vi.advanceTimersByTime(5000);
+    s.tick();
+    expect(s.broadcast.match?.teams[0].score).toBe(4);
+    expect(s.broadcast.settings.cameras).toBe('dual');
+    vi.advanceTimersByTime(5000);
+    s.tick();
+    expect(s.broadcast.match?.teams[0].score).toBe(10);
+    expect(s.broadcast.settings.cameras).toBe('single');
+  });
+  it('publishes settings over the latest automatic cricket score and protects manual locks', async () => {
+    const match = createMatch('cricket');
+    match.provider = 'espn';
+    const { service: s } = make({
+      getMatchDetails: async () =>
+        ({
+          ...match,
+          teams: structuredClone(match.teams),
+          data: { ...match.data, runs: [99, 0] },
+          updatedAt: Date.now() + 1000,
+        }) as Match,
+    });
+    s.select(match);
+    s.publish();
+    await s.refresh(true);
+    s.settings({ cameras: 'none', mode: 'hybrid' });
+    s.publish();
+    expect(s.broadcast.match?.data).toMatchObject({ runs: [99, 0] });
+    s.manual({ type: 'ball', outcome: '4' });
+    s.publish();
+    await s.refresh(true);
+    expect(s.broadcast.match?.data).toMatchObject({ runs: [103, 0] });
+    expect(s.control.overrides).toContain('data');
+  });
   it('does not advance a restored manual clock through offline time', () => {
     vi.useFakeTimers();
     const { service: s, store } = make();

@@ -56,9 +56,14 @@ export default function ControlDashboard() {
       setNotice(`OBS URL: ${location.origin}/scoreboard`);
     }
   };
-  const select = (match: Match) => {
-    void command('select', { match });
+  const select = async (match: Match) => {
     setView('preview');
+    if (
+      (await command('select', { match })) &&
+      match.sport === 'cricket' &&
+      match.provider === 'espn'
+    )
+      await command('refresh', { target: 'preview' });
   };
   const current = health.find((h) => h.id === (control.draft?.provider ?? 'espn'));
   const providerStatus =
@@ -360,6 +365,7 @@ export default function ControlDashboard() {
               </div>
             </div>
             <DisplaySettings
+              cricket={(control.draft?.sport ?? control.selectedSport) === 'cricket'}
               settings={control.settings}
               change={change}
               disabled={busy || !ready}
@@ -452,10 +458,12 @@ export default function ControlDashboard() {
                 </li>
               </ol>
               <div className="help-callout">
-                <b>One scoreboard. Three layouts.</b>
+                <b>Cricket camera alignment</b>
                 <p>
-                  Add <code>?layout=compact</code> or <code>?layout=lower-third</code>. Add{' '}
-                  <code>&transparent=true</code> to keep only the scoreboard elements.
+                  Select Full, enable Camera alignment guides and publish. Place independent
+                  VDO.Ninja sources above the scoreboard in OBS. Use top-left alignment. At 1920 ×
+                  1080 the standard frames are 560 × 315 at (64, 275) and (1296, 275). Disable
+                  guides and publish again. Compact and lower third omit cameras.
                 </p>
               </div>
               <p className="helper">

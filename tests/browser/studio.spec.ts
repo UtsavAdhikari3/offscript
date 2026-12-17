@@ -27,10 +27,10 @@ test('manual scoring stays private until publication and reconnect restores prog
   await scoreboard.goto('/scoreboard');
   await page.getByRole('button', { name: 'Publish to Stream' }).click();
   await expect(scoreboard.getByRole('heading', { name: 'Nepal', exact: true })).toBeVisible();
-  await expect(scoreboard.locator('.team-score-block').first()).toContainText('0/0');
+  await expect(scoreboard.locator('.team-score-block').first()).toContainText('Yet to bat');
   await page.getByRole('button', { name: '4 Four', exact: true }).click();
   await expect(page.locator('.preview-frame .team-score-block').first()).toContainText('4/0');
-  await expect(scoreboard.locator('.team-score-block').first()).toContainText('0/0');
+  await expect(scoreboard.locator('.team-score-block').first()).toContainText('Yet to bat');
   await page.getByRole('button', { name: 'Publish to Stream' }).click();
   await expect(scoreboard.locator('.team-score-block').first()).toContainText('4/0');
   await page.getByRole('button', { name: 'Hide', exact: true }).click();

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { X, Save } from 'lucide-react';
 import { matchSchema, type Match } from '../../../../shared/schema';
 import { overs, parseOvers } from '../../../../shared/scoring';
+import { formatLimit } from '../../../../shared/cricket';
 type FieldProps = {
   label: string;
   value: string | number;
@@ -77,6 +78,44 @@ export function ManualEditor({
       setError(result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
       return;
     }
+    const next = result.data.data;
+    if (next.kind === 'cricket' && match.data.kind === 'cricket') {
+      const old = match.data;
+      const changed = (
+        [
+          'runs',
+          'balls',
+          'wickets',
+          'batting',
+          'innings',
+          'maxBalls',
+          'target',
+          'format',
+          'recent',
+          'superOver',
+        ] as const
+      ).some((k) => JSON.stringify(old[k]) !== JSON.stringify(next[k]));
+      if (changed) {
+        next.crr =
+          next.rrr =
+          next.lead =
+          next.overRuns =
+          next.overConceded =
+          next.deliveryId =
+            undefined;
+        next.cards = next.cards?.filter((c) => c.innings < next.innings);
+      }
+      next.recent = next.recent.filter(Boolean);
+      if (next.bowler !== old.bowler) {
+        next.overConceded = undefined;
+        next.nextBowler = false;
+      }
+      if (next.superOver) next.maxBalls = 6;
+      if (next.maxBalls != null && next.maxBalls < next.balls[next.batting]) {
+        setError('The ball limit is below the current legal ball count.');
+        return;
+      }
+    }
     if (await onSave(result.data)) onClose();
   };
   return (
@@ -150,8 +189,33 @@ export function ManualEditor({
           {d.kind === 'cricket' && (
             <>
               <Section title="Innings & score">
-                <Field label="Match format" value={d.format} onChange={(v) => data('format', v)} />
-                {num('Current innings', d.innings, (v) => data('innings', v), 4)}
+                <label>
+                  Match format
+                  <input
+                    list="formats"
+                    aria-label="Match format"
+                    value={d.format}
+                    onChange={(e) => {
+                      data('format', e.target.value);
+                      data('maxBalls', formatLimit(e.target.value));
+                    }}
+                  />
+                  <datalist id="formats">
+                    {['T10', 'T20', 'ODI', 'Test'].map((f) => (
+                      <option key={f}>{f}</option>
+                    ))}
+                  </datalist>
+                </label>
+                {num('Current innings', d.innings, (v) => data('innings', v), 100)}
+                {!d.known && (
+                  <label>
+                    Confirm batting team and totals
+                    <select value="unknown" onChange={() => data('known', true)}>
+                      <option value="unknown">Unavailable</option>
+                      <option value="confirm">Use entered totals</option>
+                    </select>
+                  </label>
+                )}
                 <label>
                   Batting team
                   <select
@@ -180,7 +244,16 @@ export function ManualEditor({
                   min={0}
                   onChange={(v) => data('maxBalls', v === '' ? null : Number(v))}
                 />
-                {num('Extras', d.extras, (v) => data('extras', v))}
+                <Field
+                  label="Extras"
+                  type="number"
+                  min={0}
+                  value={d.extrasUnknown ? '' : d.extras}
+                  onChange={(v) => {
+                    data('extrasUnknown', v === '');
+                    data('extras', Number(v));
+                  }}
+                />
                 {m.teams.map((t, i) => (
                   <div className="team-edit-fields" key={i}>
                     <h4>{t.name}</h4>
@@ -204,6 +277,45 @@ export function ManualEditor({
                   </div>
                 ))}
               </Section>
+              <Section title="Match conditions">
+                {(
+                  [
+                    ['phase', 'Phase / break'],
+                    ['session', 'Day and session'],
+                    ['toss', 'Toss'],
+                    ['lastWicket', 'Last wicket'],
+                    ['matchNumber', 'Match number'],
+                    ['powerplay', 'Powerplay'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Field
+                    key={key}
+                    label={label}
+                    value={d[key] ?? ''}
+                    onChange={(v) => data(key, v)}
+                  />
+                ))}
+                {(
+                  [
+                    ['revised', 'DLS revised target'],
+                    ['reduced', 'Reduced overs'],
+                    ['superOver', 'Super over'],
+                    ['followOn', 'Follow-on'],
+                    ['declared', 'Declared'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <select
+                      value={String(!!d[key])}
+                      onChange={(e) => data(key, e.target.value === 'true')}
+                    >
+                      <option value="false">No</option>
+                      <option value="true">Yes</option>
+                    </select>
+                  </label>
+                ))}
+              </Section>
               <Section title="Players & deliveries">
                 {d.batters.map((b, i) => (
                   <div className="team-edit-fields" key={i}>
@@ -218,6 +330,18 @@ export function ManualEditor({
                     {num(`Batter ${i + 1} balls`, b.balls, (v) =>
                       pair('batters', i, { ...b, balls: v }),
                     )}
+                    {(['fours', 'sixes'] as const).map((key) => (
+                      <Field
+                        key={key}
+                        label={'Batter ' + (i + 1) + ' ' + key}
+                        type="number"
+                        min={0}
+                        value={b[key] ?? ''}
+                        onChange={(v) =>
+                          pair('batters', i, { ...b, [key]: v === '' ? undefined : Number(v) })
+                        }
+                      />
+                    ))}
                   </div>
                 ))}
                 <label>
@@ -234,11 +358,35 @@ export function ManualEditor({
                     <option value={1}>Batter 2</option>
                   </select>
                 </label>
-                <Field label="Bowler name" value={d.bowler} onChange={(v) => data('bowler', v)} />
+                <Field
+                  label="Bowler name"
+                  value={d.bowler}
+                  onChange={(v) => {
+                    data('bowler', v);
+                    data('bowling', undefined);
+                    data('bowlerFigures', '');
+                  }}
+                />
+                {(['balls', 'maidens', 'conceded', 'wickets'] as const).map((key) => (
+                  <Field
+                    key={key}
+                    label={'Bowler ' + (key === 'balls' ? 'legal balls' : key)}
+                    type="number"
+                    min={0}
+                    value={d.bowling?.[key] ?? ''}
+                    onChange={(v) => {
+                      data('bowlerFigures', '');
+                      data('bowling', { ...d.bowling, [key]: v === '' ? undefined : Number(v) });
+                    }}
+                  />
+                ))}
                 <Field
                   label="Bowling figures"
                   value={d.bowlerFigures}
-                  onChange={(v) => data('bowlerFigures', v)}
+                  onChange={(v) => {
+                    data('bowlerFigures', v);
+                    data('bowling', undefined);
+                  }}
                 />
                 <Field
                   label="Partnership runs"
@@ -259,6 +407,11 @@ export function ManualEditor({
                     )
                   }
                 />
+                <p className="span-two helper">
+                  Use 0, 1, 4, W, Wd, Nb+4, B2, Lb1 or 1+W. Enter bowling figures as text only if
+                  separate statistics are unavailable. After each over, enter the next bowler and
+                  their figures.
+                </p>
               </Section>
             </>
           )}

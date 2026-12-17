@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createMatch, parseOvers } from '../../../shared/scoring';
+import { readCricket, enrichCricket } from './cricket';
+import { createMatch } from '../../../shared/scoring';
 import { matchSchema, type Match, type Sport, type Competition } from '../../../shared/schema';
 import { ProviderHttp } from './http';
 import type { SportsProvider } from './types';
@@ -122,47 +123,19 @@ export class EspnProvider implements SportsProvider {
       ) as Raw;
     const [result] = this.normalizeMatchData({ events: [raw.header] }, c);
     if (!result) throw new Error('Match details missing');
-    result.venue = clean(raw.gameInfo?.venue?.fullName || m.venue);
+    result.venue = clean(raw.gameInfo?.venue?.fullName || result.venue || m.venue);
     if (result.data.kind === 'cricket') {
-      const d = result.data;
-      d.striker = null;
-      const roster = (raw.rosters ?? []).flatMap((team: Raw) => team.roster ?? []);
-      const stats = (player: Raw) => {
-        const period = (player.linescores ?? []).find((p: Raw) => Number(p.period) === d.innings);
-        return (period?.linescores ?? [])
-          .flatMap((line: Raw) => line.statistics?.categories ?? [])
-          .flatMap((category: Raw) => category.stats ?? []);
-      };
-      const get = (player: Raw, key: string) =>
-        stats(player).find((s: Raw) => s.name === key)?.value;
-      const batters = roster
-        .filter((p: Raw) => p.active && ['striker', 'non-striker'].includes(p.activeName))
-        .sort((a: Raw, b: Raw) =>
-          a.activeName === 'striker' ? -1 : b.activeName === 'striker' ? 1 : 0,
-        );
-      // Only explicit current-player markers are used; old matchcards can lag the score.
-      if (result.status === 'live') {
-        batters
-          .filter((p: Raw) => get(p, 'runs') !== undefined && get(p, 'ballsFaced') !== undefined)
-          .slice(0, 2)
-          .forEach((p: Raw, i: number) => {
-            d.batters[i] = {
-              name: clean(p.athlete?.displayName),
-              runs: number(get(p, 'runs')),
-              balls: number(get(p, 'ballsFaced') ?? get(p, 'balls')),
-            };
-            if (p.activeName === 'striker') d.striker = i as 0 | 1;
-          });
-        const bowler = roster.find((p: Raw) => p.active && p.activeName === 'current bowler');
-        if (bowler) {
-          d.bowler = clean(bowler.athlete?.displayName);
-          const wickets = get(bowler, 'wickets'),
-            conceded = get(bowler, 'conceded'),
-            o = get(bowler, 'overs');
-          if (wickets !== undefined && conceded !== undefined)
-            d.bowlerFigures = `${wickets}–${conceded}${o !== undefined ? ' (' + o + ')' : ''}`;
-        }
-      }
+      if (
+        result.id !== m.id ||
+        (m.data.kind === 'cricket' &&
+          m.data.known &&
+          m.status === 'live' &&
+          (!result.data.known ||
+            result.status === 'upcoming' ||
+            result.data.innings < m.data.innings))
+      )
+        throw Error('Incomplete cricket refresh');
+      enrichCricket(raw, result, result.data);
     }
     return matchSchema.parse(result);
   }
@@ -225,37 +198,7 @@ export class EspnProvider implements SportsProvider {
         }) as Match['teams'];
         const d = m.data;
         if (d.kind === 'cricket') {
-          d.known = cs.slice(0, 2).every((t) => t.linescores?.some((s: Raw) => s.isBatting));
-          d.format = clean(comp.class?.eventType ?? 'Cricket');
-          d.innings = Math.min(4, Math.max(1, number(status.period, 1)));
-          d.maxBalls = d.format === 'T20' ? 120 : d.format === 'ODI' ? 300 : null;
-          d.partnership = null;
-          cs.slice(0, 2).forEach((t, i) => {
-            const lines = (t.linescores ?? []).filter((s: Raw) => s.isBatting);
-            const line = lines.at(-1);
-            if (line) {
-              d.runs[i] = number(line.runs);
-              d.wickets[i] = Math.min(10, number(line.wickets));
-              try {
-                d.balls[i] = parseOvers(String(line.overs ?? 0));
-              } catch {
-                d.known = false;
-              }
-              if (line.isCurrent) {
-                d.batting = i as 0 | 1;
-                d.target = number(line.target) || null;
-                const stats = line.statistics?.categories?.flatMap((s: Raw) => s.stats ?? []) ?? [];
-                const ballLimit = stats.find((s: Raw) => s.name === 'ballLimit');
-                if (ballLimit) d.maxBalls = number(ballLimit.value) || null;
-                d.extras = number(stats.find((s: Raw) => s.name === 'extras')?.value);
-                const p = line.partnerships?.at(-1);
-                if (p?.fowType === 'not out') d.partnership = number(p.runs);
-              }
-              m.teams[i].score = d.runs[i];
-            }
-          });
-          const target = m.teams[d.batting].scoreText?.match(/target (\d+)/);
-          if (!d.target && target) d.target = Number(target[1]);
+          readCricket(m, d, comp, cs, status);
         } else if (d.kind === 'football') {
           d.seconds = number(status.clock);
           d.running = false;

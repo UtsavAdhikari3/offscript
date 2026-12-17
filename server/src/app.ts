@@ -161,7 +161,13 @@ export function createApp(options: { dataFile?: string; password?: string; host?
     reply(res);
   });
   app.patch('/api/broadcast/settings', (req, res) => {
-    service.settings(settingsSchema.partial().parse(req.body.settings));
+    // Validate the merged object so migration defaults never reset omitted toggles.
+    service.settings(
+      settingsSchema.parse({
+        ...service.control.settings,
+        ...z.record(z.string(), z.unknown()).parse(req.body.settings),
+      }),
+    );
     reply(res);
   });
   app.post('/api/broadcast/publish', (_req, res) => {

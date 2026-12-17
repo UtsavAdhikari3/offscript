@@ -1,10 +1,12 @@
 # Validation results
 
-Validated locally on Windows with Node 26.13.0, using the production server at `http://127.0.0.1:3000`.
+Validated on 17 December 2026 on Windows with Node 26.13.0 and Microsoft Edge. The production build ran on loopback port 3100 with a separate test state file.
 
 - TypeScript and production build: passed.
-- Vitest: **30 tests passed across five files**.
-- Playwright: **6 tests passed against the production server**.
+- Vitest passed **42 tests across six files**.
+- Playwright passed **9 tests against the production build**.
+- [Recorded T20, Test and ODI summaries](CRICKET.md) rendered at 1080p and 720p. Full camera rectangles matched design coordinates at 1080p and scaled within half a pixel at 720p.
+- The browser suite checked the four camera presets, guide removal, a single boundary animation across repeated publication, disabled animations, byes, undo, innings reversal and host names.
 - All eight sports rendered with long team names and missing/broken logos.
 - No document overflow at 1920×1080, 1280×720, or 1366×768.
 - Full, compact, and lower-third canvas containment checked.
@@ -15,9 +17,8 @@ Validated locally on Windows with Node 26.13.0, using the production server at `
 - HTTP write protection, LAN authentication, and cross-origin rejection tested.
 - Failure recovery, delayed queue, stale responses, overrides, undo, persistence, and Windows file-lock retries tested.
 - Restored manual clocks do not count time while the server was offline.
-- npm audit: **0 reported vulnerabilities** after dependency updates.
 - Actual screenshots were inspected; generated screenshots are in `test-results/` after running the browser tests.
 
 Provider reachability and sample responses are recorded separately in `PROVIDERS.md` and `provider-verification.json`. Live-score timeliness, real OBS capture, and a multi-hour livestream have not been independently certified. Fixtures are not used as runtime data.
 
-Final startup state is empty standby: generated test matches were removed from the preview and broadcast. The production process is bound to loopback port 3000.
+The test process stopped after validation. Test publications used a disposable state file so the operator's existing program remained separate.
